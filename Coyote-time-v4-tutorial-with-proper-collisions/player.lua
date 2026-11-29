@@ -5,10 +5,10 @@ local player = {
   y = 100,
   width = 30,
   height = 50,
-  speed = 100,
+  speed = 200,
   velocity = {x = 0, y = 0},
   gravity = 106.8,
-  jumpForce = 1820
+  jumpForce = 2820
 }
 
 local platform = {
@@ -98,7 +98,7 @@ function movePlayer(dt)
   
   limitMaxSpeedDown(80)
   
-  limitMaxSpeedUp(-820) -- !! WARNING must be a negative value otherwise this parameter value will replace gravity forever !!
+  limitMaxSpeedUp(-920) -- !! WARNING must be a negative value otherwise this parameter value will replace gravity forever !!
 end
 
 function playerJump()
