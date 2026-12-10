@@ -11,6 +11,9 @@ local player = {
   jumpForce = 2820
 }
 
+local coyoteGauge = 0.0
+local coyoteTimeFill = 0.3
+
 local platform = {
   x = 100,
   y = 400,
@@ -71,6 +74,7 @@ function movePlayer(dt)
     player.x = player.x + player.speed * dt
   end
   
+  -- horizontal collision check
   for _, tile in ipairs(tiles) do
     if collisionCheck(player, tile) then
       player.x = oldX
@@ -82,15 +86,18 @@ function movePlayer(dt)
   
   player.y = player.y + player.velocity.y * dt
   
+  -- vertical collision check
   for _, tile in ipairs(tiles) do
     if collisionCheck(player, tile) then
-      if player.velocity.y < 0 then
+      if player.velocity.y < 0 then -- hit the ceiling
         player.y = tile.y + tile.height
         player.velocity.y = 0
         break
-      elseif player.velocity.y >= 0 then
+      elseif player.velocity.y >= 0 then -- hit the floor
         player.y = oldY
         player.velocity.y = 0
+        
+        coyoteGauge = coyoteTimeFill
         break
       end
     end
@@ -98,12 +105,21 @@ function movePlayer(dt)
   
   limitMaxSpeedDown(80)
   
-  limitMaxSpeedUp(-920) -- !! WARNING must be a negative value otherwise this parameter value will replace gravity forever !!
+  limitMaxSpeedUp(-1220) -- !! WARNING must be a negative value otherwise this parameter value will replace gravity forever !!
 end
 
 function playerJump()
-  player.velocity.y = - player.jumpForce -- set jump as a constant
+  if coyoteGauge > 0.0 then
+    player.velocity.y = - player.jumpForce -- set jump as a constant
+  end
+  
+  coyoteGauge = 0.0
 end
+
+function updateCoyoteGauge(dt)
+  coyoteGauge = coyoteGauge - dt
+end
+
 
 function playerModule.load()
   table.insert(tiles, 1, platform)
@@ -113,6 +129,8 @@ end
 
 function playerModule.update(dt)
   movePlayer(dt)
+  
+  updateCoyoteGauge(dt)
 end
 
 function playerModule.draw()
@@ -121,6 +139,9 @@ function playerModule.draw()
   end
   love.graphics.rectangle("line", player.x, player.y, player.width, player.height)
   love.graphics.print("vel y : " .. player.velocity.y, 300, 300)
+  
+  -- display gauge
+  love.graphics.print("gauge : " .. coyoteGauge, 300, 400)
 end
 
 function love.keypressed(key, scan, isrepeat)
