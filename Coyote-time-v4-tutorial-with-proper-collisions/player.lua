@@ -12,8 +12,7 @@ local player = {
 }
 
 local coyoteGauge = 0.0
-local coyoteTimeFill = 0.3
-
+local coyoteTimeFill = 1.0
 local platform = {
   x = 100,
   y = 400,
@@ -100,6 +99,15 @@ function movePlayer(dt)
         coyoteGauge = coyoteTimeFill
         break
       end
+    else
+       -- important to also check coyote gauge meter here
+       -- if no vertical collision then check gauge and diminish it
+        if coyoteGauge > 0 then
+          coyoteGauge = coyoteGauge - dt
+        elseif coyoteGauge <= 0 then -- if gauge is less or equal to zero set it to zero while no collision only to prevent value fluctuation
+          coyoteGauge = 0
+        end
+        
     end
   end
   
@@ -109,17 +117,12 @@ function movePlayer(dt)
 end
 
 function playerJump()
-  if coyoteGauge > 0.0 then
+  if coyoteGauge > 0 then
     player.velocity.y = - player.jumpForce -- set jump as a constant
   end
   
-  coyoteGauge = 0.0
+  coyoteGauge = 0
 end
-
-function updateCoyoteGauge(dt)
-  coyoteGauge = coyoteGauge - dt
-end
-
 
 function playerModule.load()
   table.insert(tiles, 1, platform)
@@ -129,8 +132,6 @@ end
 
 function playerModule.update(dt)
   movePlayer(dt)
-  
-  updateCoyoteGauge(dt)
 end
 
 function playerModule.draw()
@@ -147,6 +148,11 @@ end
 function love.keypressed(key, scan, isrepeat)
   if key == "space" then
     playerJump()
+  end
+  
+  if key == "r" then
+    player.x = 100
+    player.y = 100
   end
 end
 
