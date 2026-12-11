@@ -13,6 +13,7 @@ local player = {
 
 local coyoteGauge = 0.0
 local coyoteTimeFill = 1.0
+
 local platform = {
   x = 100,
   y = 400,
@@ -44,7 +45,9 @@ function collisionCheck(aa, bb)
 end
 
 function addGravity()
+  -- need to add acceleration which is modifying velocity in order to detect ceiling or floor collisions by checking velocity sign
   -- !! important to modify velocity instead of assigning a constant to it for sake of velocity detection in tiles collisions !!
+    -- otherwise velocity will be instant and player will traverse tiles without collision
   player.velocity.y =  player.velocity.y + player.gravity
 end
 
@@ -81,13 +84,18 @@ function movePlayer(dt)
     end
   end
   
-  addGravity() -- !! must run before updating player.y so ground collision detects contact and resets velocity.y !!
+  -- !! must run before updating player.y (y = y + velocity times dt) 
+    -- so ground collision detects contact and resets velocity.y !!
+    -- otherwise velocity will vary and change depending on different tiles in the tiles list
+  -- if you add gravity after updating, moving player.y it will also screw player falling speed
+  addGravity()
   
   player.y = player.y + player.velocity.y * dt
   
   -- vertical collision check
   for _, tile in ipairs(tiles) do
     if collisionCheck(player, tile) then
+      -- velocity with acceleration lets you check if player is moving up or down
       if player.velocity.y < 0 then -- hit the ceiling
         player.y = tile.y + tile.height
         player.velocity.y = 0
@@ -101,10 +109,10 @@ function movePlayer(dt)
       end
     else
        -- important to also check coyote gauge meter here
-       -- if no vertical collision then check gauge and diminish it
+       -- IF NO VERTICAL COLLISION (else) then check gauge and diminish it
         if coyoteGauge > 0 then
           coyoteGauge = coyoteGauge - dt
-        elseif coyoteGauge <= 0 then -- if gauge is less or equal to zero set it to zero while no collision only to prevent value fluctuation
+        elseif coyoteGauge <= 0 then -- if gauge is less or equal to zero set it to zero while no collision only to prevent value variations
           coyoteGauge = 0
         end
         
@@ -117,11 +125,11 @@ function movePlayer(dt)
 end
 
 function playerJump()
-  if coyoteGauge > 0 then
+  if coyoteGauge > 0 then -- check if coyote gauge is not empty before to allow jumping
     player.velocity.y = - player.jumpForce -- set jump as a constant
   end
   
-  coyoteGauge = 0
+  coyoteGauge = 0 -- reset gauge after jump to avoid multiple jumps and only allow coyote jump when falling from a platform
 end
 
 function playerModule.load()
