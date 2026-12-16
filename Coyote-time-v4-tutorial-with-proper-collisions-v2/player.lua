@@ -11,6 +11,7 @@ local player = {
   },
   gravity = 480,
   speed = 200,
+  jumpForce = 200,
 }
 
 local tiles = {}
@@ -86,8 +87,11 @@ function movePlayer(dt)
   
   player.y = player.y + player.velocity.y * dt
   
-  if checkTilesCollision() then
+  if checkTilesCollision() then 
+    -- !! NEED TO DIFFERENTIATE WHEN COLLIDING WITH CEILIING OR FLOOR !!
+    
     player.y = oldPlayerY
+    player.velocity.y = 0
   end
 end
 
@@ -107,6 +111,15 @@ function playerMod.draw()
   love.graphics.rectangle("line", player.x, player.y, player.width, player.height)
   
   drawTiles()
+  
+  -- debug forces
+  love.graphics.print("velY : " .. player.velocity.y, 200, 300)
+end
+
+function love.keypressed(key, scan, isrepeat)
+  if key == "space" then
+    player.velocity.y = - player.jumpForce
+  end
 end
 
 
