@@ -9,7 +9,8 @@ local player = {
     x = 0,
     y = 0,
   },
-  gravity = 8,
+  gravity = 480,
+  speed = 200,
 }
 
 local tiles = {}
@@ -45,12 +46,51 @@ function addGravity(dt)
   player.velocity.y = player.velocity.y + player.gravity * dt
 end
 
+function checkCollision(aa, bb)
+  return aa.x < bb.x + bb.width and
+    aa.x + aa.width > bb.x and
+    aa.y < bb.y + bb.height and
+    aa.y + aa.height > bb.y
+end
+
+function checkTilesCollision()
+  for i, tile in ipairs(tiles) do
+    if checkCollision(player, tile) then
+      return true
+    end
+  end
+  return false
+end
+
+
 function movePlayer(dt)
+  local oldPlayerX = player.x
+  local oldPlayerY = player.y
+  
+  -- move player horizontally
+  if love.keyboard.isDown("a") then
+    player.x = player.x - player.speed * dt
+  end
+  
+  if love.keyboard.isDown("d") then
+    player.x = player.x + player.speed * dt
+  end
+  
+  -- check horizontal collision
+  if checkTilesCollision() then
+    player.x = oldPlayerX
+  end
+  
   -- push player down, add gravity before moving his position
   addGravity(dt)
   
   player.y = player.y + player.velocity.y * dt
+  
+  if checkTilesCollision() then
+    player.y = oldPlayerY
+  end
 end
+
 
 
 function playerMod.update(dt)
