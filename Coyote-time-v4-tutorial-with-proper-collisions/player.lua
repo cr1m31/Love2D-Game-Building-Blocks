@@ -12,7 +12,7 @@ local player = {
 }
 
 local coyoteGauge = 0.0
-local coyoteTimeFill = 1.0
+local coyoteTimeFill = 0.4
 
 local platform = {
   x = 100,
@@ -92,6 +92,7 @@ function movePlayer(dt)
   
   player.y = player.y + player.velocity.y * dt
   
+  local isGrounded = false
   -- vertical collision check
   for _, tile in ipairs(tiles) do
     if collisionCheck(player, tile) then
@@ -104,20 +105,21 @@ function movePlayer(dt)
         player.y = oldY
         player.velocity.y = 0
         
-        coyoteGauge = coyoteTimeFill
+        -- check if grounded here for all tiles to keep coyote time reaction outside of the for loop
+        isGrounded = true
         break
       end
-    else
-       -- important to also check coyote gauge meter here
-       -- IF NO VERTICAL COLLISION (else) then check gauge and diminish it
-        if coyoteGauge > 0 then
-          coyoteGauge = coyoteGauge - dt
-        elseif coyoteGauge <= 0 then -- if gauge is less or equal to zero set it to zero while no collision only to prevent value variations
-          coyoteGauge = 0
-        end
-        
     end
   end
+  
+  if isGrounded then -- get is grouded out of the for loop to avoid filling the gauge for every tile in the list
+    coyoteGauge = coyoteTimeFill
+    
+  -- important to also check coyote gauge meter here
+  elseif coyoteGauge > 0 then
+    coyoteGauge = coyoteGauge - dt
+  end
+  
   
   limitMaxSpeedDown(80)
   
@@ -126,7 +128,7 @@ end
 
 function playerJump()
   if coyoteGauge > 0 then -- check if coyote gauge is not empty before to allow jumping
-    player.velocity.y = - player.jumpForce -- set jump as a constant
+    player.velocity.y = - player.jumpForce -- set jump as a constant but velocity.y has acceleration so it will not stay constant in the end
   end
   
   coyoteGauge = 0 -- reset gauge after jump to avoid multiple jumps and only allow coyote jump when falling from a platform
