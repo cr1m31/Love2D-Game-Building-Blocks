@@ -13,3 +13,8 @@ end
 function love.draw()
   playerModule.draw()
 end
+
+function love.keypressed(key, scancode, isrepeat)
+  playerModule.handleKeyPressed(key)
+end
+

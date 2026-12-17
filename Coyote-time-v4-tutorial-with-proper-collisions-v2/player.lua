@@ -54,19 +54,8 @@ function checkCollision(aa, bb)
     aa.y + aa.height > bb.y
 end
 
-function checkTilesCollision()
-  for i, tile in ipairs(tiles) do
-    if checkCollision(player, tile) then
-      return true
-    end
-  end
-  return false
-end
-
-
 function movePlayer(dt)
   local oldPlayerX = player.x
-  local oldPlayerY = player.y
   
   -- move player horizontally
   if love.keyboard.isDown("a") then
@@ -77,25 +66,50 @@ function movePlayer(dt)
     player.x = player.x + player.speed * dt
   end
   
+  -- !! Detection in the for loop then reaction outside of the loop 
+  
   -- check horizontal collision
-  if checkTilesCollision() then
-    player.x = oldPlayerX
+  -- DETECTION - loop and check if any tile was hit
+  local isCollidingX = false
+  for i, tile in ipairs(tiles) do
+    if checkCollision(player, tile) then
+      isCollidingX = true
+      break -- important  to break to get out of the for loop when colliding
+    end
   end
   
+  -- REACTION - step back horizontally after hit detection
+  -- get reactions out of for loops whenever possible
+  if isCollidingX then
+    player.x = oldPlayerX
+  end
+    
   -- push player down, add gravity before moving his position
   addGravity(dt)
   
   player.y = player.y + player.velocity.y * dt
   
-  if checkTilesCollision() then 
-    -- !! NEED TO DIFFERENTIATE WHEN COLLIDING WITH CEILIING OR FLOOR !!
-    
-    player.y = oldPlayerY
+  -- check vertical collision
+  -- DETECTION - loop and finds which tile was hit
+  local yCollidedTile = nil
+  for i, tile in ipairs(tiles) do
+    if checkCollision(player, tile) then
+      yCollidedTile = tile -- pass the tile to get it outside of the loop
+      break -- important  to break to get out of the for loop when colliding
+    end
+  end
+  
+  -- REACTION - align vertically against the detected tile and stop Y motion (velocity) once after the loop.
+  -- get reactions out of for loops whenever possible
+  if yCollidedTile then
+    if player.velocity.y <= 0 then -- moving up
+      player.y = yCollidedTile.y + yCollidedTile.height
+    elseif player.velocity.y > 0 then -- moving down
+      player.y = yCollidedTile.y - player.height
+    end
     player.velocity.y = 0
   end
 end
-
-
 
 function playerMod.update(dt)
   movePlayer(dt)
@@ -116,11 +130,10 @@ function playerMod.draw()
   love.graphics.print("velY : " .. player.velocity.y, 200, 300)
 end
 
-function love.keypressed(key, scan, isrepeat)
+function playerMod.handleKeyPressed(key)
   if key == "space" then
     player.velocity.y = - player.jumpForce
   end
 end
-
 
 return playerMod
