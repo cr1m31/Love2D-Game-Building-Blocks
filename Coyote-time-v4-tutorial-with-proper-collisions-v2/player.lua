@@ -11,8 +11,11 @@ local player = {
   },
   gravity = 480,
   speed = 200,
-  jumpForce = 200,
+  jumpForce = 350,
 }
+
+local coyoteGauge = 0
+local coyoteTime = 0.5
 
 local tiles = {}
 
@@ -47,6 +50,14 @@ function addGravity(dt)
   player.velocity.y = player.velocity.y + player.gravity * dt
 end
 
+function playerJump()
+  if coyoteGauge > 0 then -- check if coyote gauge is not empty before to allow jumping
+    player.velocity.y = - player.jumpForce
+  end
+  
+  coyoteGauge = 0 -- empty the coyote gauge when jump initiated
+end
+
 function checkCollision(aa, bb)
   return aa.x < bb.x + bb.width and
     aa.x + aa.width > bb.x and
@@ -54,17 +65,7 @@ function checkCollision(aa, bb)
     aa.y + aa.height > bb.y
 end
 
-function movePlayer(dt)
-  local oldPlayerX = player.x
-  
-  -- move player horizontally
-  if love.keyboard.isDown("a") then
-    player.x = player.x - player.speed * dt
-  end
-  
-  if love.keyboard.isDown("d") then
-    player.x = player.x + player.speed * dt
-  end
+function detectAndReactToHorizontalCollision(oldX)
   
   -- !! Detection in the for loop then reaction outside of the loop 
   
@@ -81,13 +82,12 @@ function movePlayer(dt)
   -- REACTION - step back horizontally after hit detection
   -- get reactions out of for loops whenever possible
   if isCollidingX then
-    player.x = oldPlayerX
+    player.x = oldX
   end
-    
-  -- push player down, add gravity before moving his position
-  addGravity(dt)
-  
-  player.y = player.y + player.velocity.y * dt
+end
+
+function detectAndReactToVerticalCollision()
+  -- !! Detection in the for loop then reaction outside of the loop 
   
   -- check vertical collision
   -- DETECTION - loop and finds which tile was hit
@@ -106,9 +106,44 @@ function movePlayer(dt)
       player.y = yCollidedTile.y + yCollidedTile.height
     elseif player.velocity.y > 0 then -- moving down
       player.y = yCollidedTile.y - player.height
+      
+      coyoteGauge = coyoteTime -- fill the coyote gauge when grounded (moving down and colliding indeed)
     end
     player.velocity.y = 0
   end
+end
+
+function detectIfFalling()
+  if player.velocity.y > 0 then
+    return true
+  end
+  return false
+end
+
+function movePlayer(dt)
+  local oldPlayerX = player.x
+  -- move player horizontally
+  if love.keyboard.isDown("a") then
+    player.x = player.x - player.speed * dt
+  end
+  
+  if love.keyboard.isDown("d") then
+    player.x = player.x + player.speed * dt
+  end
+  
+  detectAndReactToHorizontalCollision(oldPlayerX)
+  
+  -- push player down, add gravity before moving his position
+  addGravity(dt)
+  
+  player.y = player.y + player.velocity.y * dt
+  
+  detectAndReactToVerticalCollision()
+  
+  if detectIfFalling() then
+    coyoteGauge = coyoteGauge - dt
+  end
+  
 end
 
 function playerMod.update(dt)
@@ -128,11 +163,13 @@ function playerMod.draw()
   
   -- debug forces
   love.graphics.print("velY : " .. player.velocity.y, 200, 300)
+  
+  love.graphics.print("coyote : " .. coyoteGauge, 200, 350)
 end
 
-function playerMod.handleKeyPressed(key)
+function playerMod.callBackPlayerJump(key) -- need to call callback keypressed in main
   if key == "space" then
-    player.velocity.y = - player.jumpForce
+    playerJump()
   end
 end
 
