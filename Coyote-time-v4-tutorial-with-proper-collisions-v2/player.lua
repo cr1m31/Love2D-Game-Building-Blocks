@@ -9,9 +9,9 @@ local player = {
     x = 0,
     y = 0,
   },
-  gravity = 480,
+  gravity = 500, -- higher value to let max falling speed been caped
   speed = 200,
-  jumpForce = 350,
+  jumpForce = 1000, -- higher value to let max jump speed been caped
 }
 
 local coyoteGauge = 0
@@ -58,6 +58,11 @@ function playerJump()
   coyoteGauge = 0 -- empty the coyote gauge when jump initiated
 end
 
+function resetPlayerPosition()
+  player.x = 100
+  player.y = 100
+end
+
 function checkCollision(aa, bb)
   return aa.x < bb.x + bb.width and
     aa.x + aa.width > bb.x and
@@ -87,7 +92,7 @@ function detectAndReactToHorizontalCollision(oldX)
 end
 
 function detectAndReactToVerticalCollision()
-  -- !! Detection in the for loop then reaction outside of the loop 
+  -- !! Detection in thefun for loop then reaction outside of the loop 
   
   -- check vertical collision
   -- DETECTION - loop and finds which tile was hit
@@ -120,6 +125,19 @@ function detectIfFalling()
   return false
 end
 
+function normalizeMaxFallingSpeed(maxSpeed)
+  if player.velocity.y > maxSpeed then
+    player.velocity.y = maxSpeed
+  end 
+end
+ 
+function normalizeMaxJumpingSpeed(maxSpeed)
+  if player.velocity.y < - maxSpeed then
+    player.velocity.y = - maxSpeed
+  end
+end
+
+
 function movePlayer(dt)
   local oldPlayerX = player.x
   -- move player horizontally
@@ -148,6 +166,9 @@ end
 
 function playerMod.update(dt)
   movePlayer(dt)
+  
+  normalizeMaxFallingSpeed(300)
+  normalizeMaxJumpingSpeed(300)
 end
 
 function drawTiles()
@@ -167,9 +188,12 @@ function playerMod.draw()
   love.graphics.print("coyote : " .. coyoteGauge, 200, 350)
 end
 
-function playerMod.callBackPlayerJump(key) -- need to call callback keypressed in main
+function playerMod.keyPressedCallbacks(key) -- need to call callback keypressed in main
   if key == "space" then
     playerJump()
+  end
+  if key == "r" then
+    resetPlayerPosition()
   end
 end
 

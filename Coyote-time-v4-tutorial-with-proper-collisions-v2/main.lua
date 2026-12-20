@@ -15,6 +15,6 @@ function love.draw()
 end
 
 function love.keypressed(key, scancode, isrepeat) -- need to call callback keypressed in main
-  playerModule.callBackPlayerJump(key)
+  playerModule.keyPressedCallbacks(key)
 end
 
